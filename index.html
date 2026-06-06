@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Chapter 7 Force and Motion II - Flashcard Game</title>
+<style>
+:root {
+  --bg1: #f0f9ff;
+  --bg2: #fff7ed;
+  --card: rgba(255,255,255,0.95);
+  --text: #111827;
+  --muted: #64748b;
+  --line: rgba(15, 23, 42, .13);
+  --accent: #0284c7;
+  --accent2: #ea580c;
+  --danger: #b91c1c;
+  --gold: #f59e0b;
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  min-height: 100vh;
+  font-family: Arial, Helvetica, sans-serif;
+  color: var(--text);
+  background: radial-gradient(circle at top left, #bae6fd 0, transparent 34%), radial-gradient(circle at bottom right, #fed7aa 0, transparent 30%), linear-gradient(135deg, var(--bg1), var(--bg2));
+}
+.app { width: min(1120px, 94vw); margin: 0 auto; padding: 28px 0 42px; }
+.hero { display: grid; gap: 16px; grid-template-columns: 1.4fr .7fr; align-items: stretch; margin-bottom: 18px; }
+.panel { background: var(--card); border: 1px solid var(--line); border-radius: 24px; box-shadow: 0 18px 50px rgba(15,23,42,.10); padding: 22px; backdrop-filter: blur(8px); }
+h1 { margin: 0; font-size: clamp(28px, 4vw, 44px); line-height: 1.05; }
+.subtitle { color: var(--muted); margin: 10px 0 0; font-size: 16px; }
+.badges { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
+.badge { padding: 7px 10px; border-radius: 999px; background: #e0f2fe; color: #075985; font-weight: 800; font-size: 12px; }
+.scoregrid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
+.score { background: #f0f9ff; border: 1px solid #bae6fd; border-radius: 18px; padding: 14px; }
+.score strong { display: block; font-size: 24px; }
+.score span { color: var(--muted); font-size: 12px; font-weight: 700; }
+.controls { display: flex; flex-wrap: wrap; gap: 10px; margin: 16px 0; }
+button, select, input { font: inherit; }
+button { border: 0; border-radius: 14px; padding: 11px 14px; font-weight: 800; cursor: pointer; background: #e2e8f0; color: var(--text); box-shadow: 0 4px 12px rgba(15,23,42,.08); }
+button.primary { background: linear-gradient(135deg, var(--accent), var(--accent2)); color: white; }
+button.good { background: #dcfce7; color: #166534; }
+button.warn { background: #fef3c7; color: #92400e; }
+button.danger { background: #fee2e2; color: var(--danger); }
+select, input { border: 1px solid var(--line); border-radius: 14px; padding: 11px 12px; background: rgba(255,255,255,.9); min-width: 180px; }
+.stage { display: grid; grid-template-columns: 1fr 330px; gap: 16px; }
+.flash-wrap { min-height: 420px; display: grid; place-items: center; }
+.flashcard { width: min(760px, 100%); height: 380px; perspective: 1200px; cursor: pointer; }
+.inner { position: relative; width: 100%; height: 100%; transition: transform .55s; transform-style: preserve-3d; }
+.flashcard.flipped .inner { transform: rotateY(180deg); }
+.face { position: absolute; inset: 0; backface-visibility: hidden; background: white; border: 1px solid var(--line); border-radius: 26px; box-shadow: 0 20px 60px rgba(15,23,42,.14); padding: 30px; display: flex; flex-direction: column; justify-content: center; align-items: center; text-align: center; }
+.back { transform: rotateY(180deg); background: linear-gradient(135deg, #f0f9ff, #ffffff); }
+.topic { position: absolute; top: 20px; left: 22px; color: var(--accent); font-weight: 900; font-size: 12px; letter-spacing: .08em; text-transform: uppercase; }
+.card-text { font-size: clamp(24px, 3vw, 38px); line-height: 1.15; font-weight: 900; }
+.back .card-text { font-size: clamp(20px, 2.3vw, 30px); font-weight: 800; }
+.hint { position: absolute; bottom: 18px; color: var(--muted); font-size: 13px; }
+.sidebar { display: flex; flex-direction: column; gap: 16px; }
+.progressbar { height: 12px; border-radius: 999px; background: #e2e8f0; overflow: hidden; }
+.progressbar div { height: 100%; width: 0%; background: linear-gradient(90deg, var(--accent), var(--accent2)); }
+.list { max-height: 230px; overflow: auto; display: grid; gap: 8px; }
+.mini { padding: 10px; border-radius: 12px; border: 1px solid var(--line); background: #fff; cursor: pointer; font-size: 13px; }
+.mini.active { outline: 2px solid var(--accent); }
+.quizbox { display:none; }
+.quizbox.active { display:block; }
+.options { display: grid; gap: 10px; margin-top: 12px; }
+.option { text-align: left; background: white; border: 1px solid var(--line); }
+.option.correct { background: #dcfce7; color: #166534; }
+.option.wrong { background: #fee2e2; color: #991b1b; }
+.footer { text-align: center; font-size: 8px; color: #64748b; margin-top: 22px; }
+@media (max-width: 880px) { .hero, .stage { grid-template-columns: 1fr; } .flashcard { height: 430px; } .scoregrid { grid-template-columns: repeat(4, 1fr); } }
+@media (max-width: 520px) { .scoregrid { grid-template-columns: repeat(2, 1fr); } .controls { flex-direction: column; } select, input, button { width: 100%; } .face { padding: 24px 18px; } }
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="hero">
+    <section class="panel">
+      <h1>Chapter 7: Force and Motion II</h1>
+      <p class="subtitle">Interactive flashcard game for Physics revision. Click the card to flip, shuffle for practice, or use quiz mode for quick checking.</p>
+      <div class="badges"><span class="badge">Form 5</span><span class="badge">Forces</span><span class="badge">Equilibrium</span><span class="badge">Elasticity</span></div>
+    </section>
+    <section class="panel scoregrid">
+      <div class="score"><strong id="totalCards">0</strong><span>Total cards</span></div>
+      <div class="score"><strong id="cardNo">1</strong><span>Current card</span></div>
+      <div class="score"><strong id="known">0</strong><span>I know</span></div>
+      <div class="score"><strong id="review">0</strong><span>Need review</span></div>
+    </section>
+  </div>
+  <section class="panel">
+    <div class="controls">
+      <button class="primary" onclick="flipCard()">Flip Card</button>
+      <button onclick="prevCard()">Previous</button>
+      <button onclick="nextCard()">Next</button>
+      <button onclick="shuffleCards()">Shuffle</button>
+      <button class="good" onclick="markKnown()">I Know</button>
+      <button class="warn" onclick="markReview()">Need Review</button>
+      <button onclick="toggleQuiz()">Quiz Mode</button>
+      <button class="danger" onclick="resetProgress()">Reset</button>
+      <select id="topicFilter" onchange="applyFilters()"><option value="All">All Topics</option></select>
+      <input id="searchBox" oninput="applyFilters()" placeholder="Search flashcards...">
+    </div>
+    <div class="progressbar"><div id="progress"></div></div>
+    <div class="stage">
+      <main>
+        <div id="studyMode" class="flash-wrap">
+          <div class="flashcard" id="flashcard" onclick="flipCard()">
+            <div class="inner">
+              <div class="face front">
+                <div class="topic" id="frontTopic"></div>
+                <div class="card-text" id="frontText"></div>
+                <div class="hint">Click to flip</div>
+              </div>
+              <div class="face back">
+                <div class="topic" id="backTopic"></div>
+                <div class="card-text" id="backText"></div>
+                <div class="hint">Click to return</div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div id="quizMode" class="quizbox panel">
+          <h2 id="quizQuestion"></h2>
+          <div id="quizOptions" class="options"></div>
+          <p id="quizFeedback" class="subtitle"></p>
+          <button class="primary" onclick="makeQuiz()">Next Quiz Question</button>
+        </div>
+      </main>
+      <aside class="sidebar">
+        <div class="panel">
+          <strong>How to use</strong>
+          <p class="subtitle">Study the question, flip the card, then mark it as known or for review. Use topic filter for focused revision.</p>
+        </div>
+        <div class="panel">
+          <strong>Card List</strong>
+          <div class="list" id="cardList"></div>
+        </div>
+      </aside>
+    </div>
+  </section>
+  <div class="footer">dibangunkan oleh Alan Kho</div>
+</div>
+<script>
+const allCards = [{"topic": "Overview", "front": "What is the main title of this chapter?", "back": "Force and Motion II."}, {"topic": "Overview", "front": "What are the main subtopics in this chapter?", "back": "Adding forces, resolving forces, force in equilibrium, elasticity, Hooke's Law, spring constant, and elastic potential energy."}, {"topic": "Overview", "front": "What is the main idea of Force and Motion II?", "back": "It studies how forces combine, balance, resolve into components, and affect elastic objects such as springs."}, {"topic": "Adding Forces", "front": "What does adding forces mean?", "back": "Adding forces means combining two or more forces to find the resultant or net force."}, {"topic": "Adding Forces", "front": "What is net force?", "back": "Net force is the resultant force after all forces acting on an object are combined."}, {"topic": "Adding Forces", "front": "What happens if the net force is greater than zero?", "back": "The forces are unbalanced and the object accelerates."}, {"topic": "Adding Forces", "front": "What happens if the net force is zero?", "back": "The forces are balanced and the object is in equilibrium."}, {"topic": "Adding Forces", "front": "When adding forces in the same direction, how do you find the resultant force?", "back": "Add the magnitudes of the forces together."}, {"topic": "Adding Forces", "front": "When adding forces in opposite directions, how do you find the resultant force?", "back": "Subtract the smaller force from the larger force, and the direction follows the larger force."}, {"topic": "Adding Forces", "front": "What is the resultant force of 100 N to the right and 50 N to the right?", "back": "150 N to the right."}, {"topic": "Adding Forces", "front": "What is the resultant force of 100 N to the right and 50 N to the left?", "back": "50 N to the right."}, {"topic": "Adding Forces", "front": "Why are vector diagrams useful when adding forces?", "back": "They show both the magnitude and direction of each force, making the resultant easier to determine."}, {"topic": "Adding Forces", "front": "What is a parallelogram of forces used for?", "back": "It is used to find the resultant of two forces acting at an angle."}, {"topic": "Adding Forces", "front": "In a parallelogram of forces, what does the diagonal represent?", "back": "The diagonal represents the resultant force."}, {"topic": "Adding Forces", "front": "If two forces act at an angle, can they be added by simple arithmetic only?", "back": "No. Their directions must be considered, usually using vector diagrams or components."}, {"topic": "Adding Forces", "front": "What does Net force > 0 tell us about the motion of an object?", "back": "The object has acceleration because the forces are unbalanced."}, {"topic": "Adding Forces", "front": "What does Net force = 0 tell us about the motion of an object?", "back": "The object has zero acceleration; it stays at rest or moves with constant velocity."}, {"topic": "Resolving Forces", "front": "What does resolving a force mean?", "back": "Resolving a force means splitting a single force into two perpendicular components."}, {"topic": "Resolving Forces", "front": "What are the usual components when resolving a force?", "back": "Horizontal component and vertical component."}, {"topic": "Resolving Forces", "front": "Why do we resolve forces?", "back": "To analyse forces more easily in horizontal and vertical directions."}, {"topic": "Resolving Forces", "front": "For a force P at an angle θ above the horizontal, what is the horizontal component?", "back": "Px = P cos θ."}, {"topic": "Resolving Forces", "front": "For a force P at an angle θ above the horizontal, what is the vertical component?", "back": "Py = P sin θ."}, {"topic": "Resolving Forces", "front": "In Px = P cos θ, what does Px represent?", "back": "Px represents the horizontal component of the force."}, {"topic": "Resolving Forces", "front": "In Py = P sin θ, what does Py represent?", "back": "Py represents the vertical component of the force."}, {"topic": "Resolving Forces", "front": "When a force acts along an inclined plane, why is resolving force useful?", "back": "It helps identify the components parallel and perpendicular to the slope."}, {"topic": "Resolving Forces", "front": "For weight W on a slope of angle θ, what component acts down the slope?", "back": "W sin θ acts down the slope."}, {"topic": "Resolving Forces", "front": "For weight W on a slope of angle θ, what component acts perpendicular to the slope?", "back": "W cos θ acts perpendicular to the slope."}, {"topic": "Resolving Forces", "front": "What trigonometric function is usually used for the adjacent component?", "back": "Cosine."}, {"topic": "Resolving Forces", "front": "What trigonometric function is usually used for the opposite component?", "back": "Sine."}, {"topic": "Resolving Forces", "front": "If θ increases, what happens to P sin θ?", "back": "P sin θ increases, if P is constant."}, {"topic": "Resolving Forces", "front": "If θ increases, what happens to P cos θ?", "back": "P cos θ decreases, if P is constant."}, {"topic": "Equilibrium", "front": "What is force in equilibrium?", "back": "A condition where all forces acting on an object are balanced and the net force is zero."}, {"topic": "Equilibrium", "front": "What is the net force when an object is in equilibrium?", "back": "The net force is zero."}, {"topic": "Equilibrium", "front": "What is the acceleration of an object in equilibrium?", "back": "Acceleration is zero."}, {"topic": "Equilibrium", "front": "What can happen to velocity when an object is in equilibrium?", "back": "The object is either at rest or moving with constant velocity."}, {"topic": "Equilibrium", "front": "Write the force relationship for equilibrium using Newton's Second Law.", "back": "F = ma, and when F = 0, a = 0."}, {"topic": "Equilibrium", "front": "If an object is stationary and all forces are balanced, what is its acceleration?", "back": "Zero."}, {"topic": "Equilibrium", "front": "If an object moves with constant velocity, what is the net force on it?", "back": "Zero."}, {"topic": "Equilibrium", "front": "Are balanced forces able to change the state of motion of an object?", "back": "No. Balanced forces do not cause acceleration."}, {"topic": "Equilibrium", "front": "What happens when forces are unbalanced?", "back": "There is acceleration."}, {"topic": "Equilibrium", "front": "For unbalanced forces, acceleration depends directly on what quantity?", "back": "Net force."}, {"topic": "Equilibrium", "front": "For unbalanced forces, acceleration depends inversely on what quantity?", "back": "Mass of the object."}, {"topic": "Equilibrium", "front": "What is a free-body diagram?", "back": "A diagram that shows all the forces acting on an object."}, {"topic": "Equilibrium", "front": "Why are free-body diagrams useful?", "back": "They help identify forces and check whether the object is in equilibrium."}, {"topic": "Equilibrium", "front": "In the notes, what forces act on a block resting on a surface?", "back": "Weight acts downward and normal reaction force acts upward."}, {"topic": "Equilibrium", "front": "For a hanging object, what force acts upward?", "back": "Tension."}, {"topic": "Equilibrium", "front": "For a hanging object, what force acts downward?", "back": "Weight."}, {"topic": "Equilibrium", "front": "For an aircraft in level flight at constant velocity, which vertical forces are balanced?", "back": "Lift and weight are balanced."}, {"topic": "Equilibrium", "front": "For an aircraft in level flight at constant velocity, which horizontal forces are balanced?", "back": "Thrust and drag are balanced."}, {"topic": "Equilibrium", "front": "For a car moving at constant velocity, what can be said about thrust and frictional force?", "back": "They are balanced, so the net force is zero."}, {"topic": "Equilibrium", "front": "What is a triangle of forces?", "back": "A closed triangle drawn by arranging forces head-to-tail to show that forces are in equilibrium."}, {"topic": "Equilibrium", "front": "What does a closed force triangle indicate?", "back": "The forces are balanced and the resultant force is zero."}, {"topic": "Equilibrium", "front": "In the equilibrium diagram, what equation is shown for three balanced forces T, W and F?", "back": "T + W + F = 0, using vector addition."}, {"topic": "Equilibrium", "front": "In the triangle of forces shown, what relationship involves tan θ?", "back": "tan θ = F / W."}, {"topic": "Equilibrium", "front": "In the triangle of forces shown, what relationship is given for T?", "back": "T = W / cos θ."}, {"topic": "Elasticity", "front": "What is elasticity?", "back": "Elasticity is the property of a substance that enables it to return to its original shape after the external force is removed."}, {"topic": "Elasticity", "front": "What happens to an elastic object when the external force is removed?", "back": "It returns to its original shape, if the elastic limit has not been exceeded."}, {"topic": "Elasticity", "front": "What is extension of a spring?", "back": "Extension is the increase in length of a spring when a force is applied."}, {"topic": "Elasticity", "front": "What is the elastic limit?", "back": "The maximum limit where an object can still return to its original shape after the force is removed."}, {"topic": "Elasticity", "front": "What happens if the elastic limit is exceeded?", "back": "The object may not return to its original shape completely."}, {"topic": "Elasticity", "front": "What does a spring balance use to measure force?", "back": "The extension of a spring."}, {"topic": "Elasticity", "front": "Why does a spring extend when a load is attached?", "back": "The load exerts a force on the spring, causing it to stretch."}, {"topic": "Hooke's Law", "front": "State Hooke's Law.", "back": "The extension of a spring is directly proportional to the force applied, provided the elastic limit is not exceeded."}, {"topic": "Hooke's Law", "front": "Write the formula for Hooke's Law.", "back": "F = kx."}, {"topic": "Hooke's Law", "front": "In F = kx, what does F represent?", "back": "F represents the force applied to the spring."}, {"topic": "Hooke's Law", "front": "In F = kx, what does k represent?", "back": "k represents the spring constant or stiffness of the spring."}, {"topic": "Hooke's Law", "front": "In F = kx, what does x represent?", "back": "x represents the extension of the spring."}, {"topic": "Hooke's Law", "front": "What is the unit of force F?", "back": "Newton, N."}, {"topic": "Hooke's Law", "front": "What is the SI unit of spring constant k?", "back": "N m^-1."}, {"topic": "Hooke's Law", "front": "What is meant by spring constant?", "back": "Spring constant is the force required to produce one metre of extension in a spring."}, {"topic": "Hooke's Law", "front": "What does a larger spring constant mean?", "back": "The spring is stiffer and harder to extend."}, {"topic": "Hooke's Law", "front": "On a force-extension graph, what does the gradient represent?", "back": "The gradient represents the spring constant, k."}, {"topic": "Hooke's Law", "front": "Which graph line represents a stiffer spring: steeper or less steep?", "back": "A steeper graph line represents a stiffer spring."}, {"topic": "Hooke's Law", "front": "If graph P is steeper than graph Q, which spring has greater stiffness?", "back": "Spring P has greater stiffness, so kP > kQ."}, {"topic": "Hooke's Law", "front": "What type of relationship exists between force and extension within the elastic limit?", "back": "A directly proportional relationship."}, {"topic": "Hooke's Law", "front": "If the applied force doubles within the elastic limit, what happens to the extension?", "back": "The extension doubles."}, {"topic": "Hooke's Law", "front": "If the extension doubles, what happens to the force needed, according to Hooke's Law?", "back": "The force also doubles, if k is constant and the elastic limit is not exceeded."}, {"topic": "Spring Stiffness", "front": "How does the length of a spring affect stiffness?", "back": "When spring length decreases, stiffness k increases."}, {"topic": "Spring Stiffness", "front": "How does wire diameter affect spring stiffness?", "back": "When the diameter of the wire increases, stiffness k increases."}, {"topic": "Spring Stiffness", "front": "How does spring diameter affect stiffness?", "back": "When the diameter of the spring decreases, stiffness k increases."}, {"topic": "Spring Stiffness", "front": "Does the type of material affect spring stiffness?", "back": "Yes. Different materials have different stiffness."}, {"topic": "Spring Stiffness", "front": "According to the notes, which material has greater stiffness: steel or copper?", "back": "Steel has greater stiffness than copper."}, {"topic": "Spring Stiffness", "front": "What happens to stiffness when springs are arranged in parallel?", "back": "The stiffness increases."}, {"topic": "Spring Stiffness", "front": "What is the effective spring constant for two identical springs in parallel, according to the diagram?", "back": "2k."}, {"topic": "Spring Stiffness", "front": "What happens to stiffness when identical springs are arranged in series?", "back": "The stiffness decreases."}, {"topic": "Spring Stiffness", "front": "What is the effective spring constant for two identical springs in series, according to the diagram?", "back": "0.5k or k/2."}, {"topic": "Spring Stiffness", "front": "Which arrangement is stiffer: identical springs in parallel or in series?", "back": "Parallel arrangement is stiffer."}, {"topic": "Spring Stiffness", "front": "Why is a short spring usually stiffer than a long spring of the same material and wire diameter?", "back": "A shorter spring has a larger spring constant, so it extends less for the same force."}, {"topic": "Spring Stiffness", "front": "If a spring is harder to stretch, what can be said about its spring constant?", "back": "Its spring constant is larger."}, {"topic": "Elastic Potential Energy", "front": "What is elastic potential energy?", "back": "Elastic potential energy is the energy stored in an elastic object when it is stretched or compressed."}, {"topic": "Elastic Potential Energy", "front": "Write the formula for elastic potential energy using force and extension.", "back": "E = 1/2 Fx."}, {"topic": "Elastic Potential Energy", "front": "Write the formula for elastic potential energy using spring constant and extension.", "back": "E = 1/2 kx^2."}, {"topic": "Elastic Potential Energy", "front": "What does E represent in E = 1/2 kx^2?", "back": "E represents elastic potential energy."}, {"topic": "Elastic Potential Energy", "front": "What does the area under a force-extension graph represent?", "back": "Elastic potential energy stored in the spring."}, {"topic": "Elastic Potential Energy", "front": "Why is elastic potential energy equal to the area under the F-x graph?", "back": "Because work done to stretch the spring is force multiplied by extension, and the graph area gives that work done."}, {"topic": "Elastic Potential Energy", "front": "For a Hooke's Law spring, what shape is the area under the force-extension graph?", "back": "A triangle."}, {"topic": "Elastic Potential Energy", "front": "Why is there a 1/2 in E = 1/2 Fx?", "back": "Because the force increases from zero to F, so the graph area is a triangle."}, {"topic": "Elastic Potential Energy", "front": "If the extension of a spring doubles, what happens to elastic potential energy?", "back": "Elastic potential energy becomes four times greater, because E is proportional to x^2."}, {"topic": "Elastic Potential Energy", "front": "If the spring constant doubles while extension is constant, what happens to elastic potential energy?", "back": "Elastic potential energy doubles."}, {"topic": "Elastic Potential Energy", "front": "What is the unit of elastic potential energy?", "back": "Joule, J."}, {"topic": "Formula Practice", "front": "Which formula is used to calculate the horizontal component of a force P?", "back": "Px = P cos θ."}, {"topic": "Formula Practice", "front": "Which formula is used to calculate the vertical component of a force P?", "back": "Py = P sin θ."}, {"topic": "Formula Practice", "front": "Which formula is used to calculate force from spring extension?", "back": "F = kx."}, {"topic": "Formula Practice", "front": "Which formula is used to calculate elastic potential energy from k and x?", "back": "E = 1/2 kx^2."}, {"topic": "Formula Practice", "front": "Which formula is used to calculate elastic potential energy from F and x?", "back": "E = 1/2 Fx."}, {"topic": "Formula Practice", "front": "What formula shows that equilibrium gives zero acceleration?", "back": "F = ma; if F = 0, then a = 0."}, {"topic": "Formula Practice", "front": "What does k = gradient of F-x graph mean?", "back": "The spring constant can be found from the slope of the force-extension graph."}, {"topic": "Formula Practice", "front": "What is the equation for a stiffer spring compared with a less stiff spring on the graph?", "back": "A stiffer spring has a greater k and a steeper gradient."}, {"topic": "Exam Focus", "front": "What keywords should be used when describing force equilibrium?", "back": "Net force is zero, acceleration is zero, velocity is constant or object is at rest."}, {"topic": "Exam Focus", "front": "What keywords should be used when describing elasticity?", "back": "Returns to original shape after the external force is removed, if elastic limit is not exceeded."}, {"topic": "Exam Focus", "front": "What keywords should be used when describing Hooke's Law?", "back": "Force is directly proportional to extension, provided the elastic limit is not exceeded."}, {"topic": "Exam Focus", "front": "What should students remember when drawing a free-body diagram?", "back": "Show all forces acting on the object with correct directions and labels."}, {"topic": "Exam Focus", "front": "What should students remember when resolving a force into components?", "back": "Choose the correct angle and use cos for the adjacent component and sin for the opposite component."}];
+let cards = [...allCards];
+let index = 0;
+let known = 0;
+let review = 0;
+let quizOn = false;
+
+function uniqueTopics() { return [...new Set(allCards.map(c => c.topic))].sort(); }
+function initTopics() {
+  const sel = document.getElementById('topicFilter');
+  uniqueTopics().forEach(t => { const opt = document.createElement('option'); opt.value = t; opt.textContent = t; sel.appendChild(opt); });
+}
+function renderCard() {
+  if (!cards.length) {
+    document.getElementById('frontTopic').textContent = 'No cards';
+    document.getElementById('frontText').textContent = 'No matching flashcards. Clear the search or topic filter.';
+    document.getElementById('backTopic').textContent = 'No cards';
+    document.getElementById('backText').textContent = '';
+    return;
+  }
+  const c = cards[index];
+  document.getElementById('flashcard').classList.remove('flipped');
+  document.getElementById('frontTopic').textContent = c.topic;
+  document.getElementById('backTopic').textContent = c.topic;
+  document.getElementById('frontText').textContent = c.front;
+  document.getElementById('backText').textContent = c.back;
+  document.getElementById('totalCards').textContent = cards.length;
+  document.getElementById('cardNo').textContent = index + 1;
+  document.getElementById('known').textContent = known;
+  document.getElementById('review').textContent = review;
+  document.getElementById('progress').style.width = (((index + 1) / cards.length) * 100) + '%';
+  renderList();
+}
+function renderList() {
+  const list = document.getElementById('cardList'); list.innerHTML = '';
+  cards.forEach((c, i) => {
+    const div = document.createElement('div');
+    div.className = 'mini' + (i === index ? ' active' : '');
+    div.textContent = (i+1) + '. [' + c.topic + '] ' + c.front;
+    div.onclick = () => { index = i; renderCard(); };
+    list.appendChild(div);
+  });
+}
+function flipCard() { document.getElementById('flashcard').classList.toggle('flipped'); }
+function nextCard() { if(cards.length) { index = (index + 1) % cards.length; renderCard(); } }
+function prevCard() { if(cards.length) { index = (index - 1 + cards.length) % cards.length; renderCard(); } }
+function shuffleCards() { for (let i = cards.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [cards[i], cards[j]] = [cards[j], cards[i]]; } index = 0; renderCard(); }
+function markKnown() { known++; nextCard(); }
+function markReview() { review++; nextCard(); }
+function resetProgress() { known = 0; review = 0; index = 0; renderCard(); }
+function applyFilters() {
+  const topic = document.getElementById('topicFilter').value;
+  const q = document.getElementById('searchBox').value.toLowerCase().trim();
+  cards = allCards.filter(c => (topic === 'All' || c.topic === topic) && (!q || (c.front + ' ' + c.back + ' ' + c.topic).toLowerCase().includes(q)));
+  index = 0; renderCard();
+}
+function toggleQuiz() {
+  quizOn = !quizOn;
+  document.getElementById('studyMode').style.display = quizOn ? 'none' : 'grid';
+  document.getElementById('quizMode').classList.toggle('active', quizOn);
+  if (quizOn) makeQuiz();
+}
+function makeQuiz() {
+  if (!cards.length) return;
+  const correct = cards[Math.floor(Math.random() * cards.length)];
+  let opts = [correct.back];
+  while (opts.length < 4 && opts.length < allCards.length) {
+    const candidate = allCards[Math.floor(Math.random() * allCards.length)].back;
+    if (!opts.includes(candidate)) opts.push(candidate);
+  }
+  opts.sort(() => Math.random() - 0.5);
+  document.getElementById('quizQuestion').textContent = correct.front;
+  const box = document.getElementById('quizOptions'); box.innerHTML = '';
+  document.getElementById('quizFeedback').textContent = '';
+  opts.forEach(o => {
+    const b = document.createElement('button');
+    b.className = 'option';
+    b.textContent = o;
+    b.onclick = () => {
+      if (o === correct.back) { b.classList.add('correct'); document.getElementById('quizFeedback').textContent = 'Correct!'; }
+      else { b.classList.add('wrong'); document.getElementById('quizFeedback').textContent = 'Try again. Correct answer: ' + correct.back; }
+    };
+    box.appendChild(b);
+  });
+}
+initTopics();
+renderCard();
+document.addEventListener('keydown', e => { if(e.key === 'ArrowRight') nextCard(); if(e.key === 'ArrowLeft') prevCard(); if(e.key === ' ') { e.preventDefault(); flipCard(); } });
+</script>
+</body>
+</html>
